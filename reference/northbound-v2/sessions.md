@@ -8,6 +8,8 @@ All paths below are relative to the Checkout v2 base URL:
 - **Production:** `https://gateway.oneone.com/api/checkout/v2`
 - **Staging:** `https://gateway.oneverseglobal.com/api/checkout/v2`
 
+Timestamps are ISO 8601 with a UTC offset, today `+08:00` (for example `2026-12-15T16:00:00+08:00`). Parse the offset; do not assume UTC.
+
 ## Create Session <Badge text="POST /sessions" type="tip" />
 
 Creates a new Checkout Session and returns the hosted payment page `url`.
@@ -22,7 +24,7 @@ Creates a new Checkout Session and returns the hosted payment page `url`.
 | `game_code` | `string` (max 64) | **Yes** | Game identifier configured on your merchant allow-list. |
 | `item` | `object` | **Yes** | Item being purchased (`id`, `name`, optional `description`). |
 | `item.id` | `string` (max 128) | **Yes** | SKU / product item ID. |
-| `item.name` | `string` (max 255) | **Yes** | Display name shown on the hosted pay page and TW e-invoice. |
+| `item.name` | `string` (max 200) | **Yes** | Display name shown on the hosted pay page and TW e-invoice. |
 | `item.description` | `string` (max 500) | No | Optional subtitle shown on the hosted pay page. |
 | `customer` | `object` | **Yes** | Player/buyer identity (`id`, optional `email`, optional `phone`). |
 | `customer.id` | `string` (max 128) | **Yes** | Your player/user ID. |
@@ -71,11 +73,11 @@ Creates a new Checkout Session and returns the hosted payment page `url`.
     "server_id": "tw-01",
     "role_id": "role_1001"
   },
-  "expires_at": "2026-12-15T08:15:00Z",
+  "expires_at": "2026-12-15T08:15:00+08:00",
   "paid_at": null,
   "expired_at": null,
   "expire_reason": null,
-  "created_at": "2026-12-15T08:00:00Z"
+  "created_at": "2026-12-15T08:00:00+08:00"
 }
 ```
 
@@ -102,9 +104,9 @@ Fetches the latest state of a single Checkout Session. Safe to poll as a fallbac
   "payment_provider": "SONET",
   "payment_id": "01JXYZ9ABCDEFGHJKMNPQRST01",
   "provider_reference_id": "SN202612150001",
-  "paid_at": "2026-12-15T08:02:14Z",
-  "expires_at": "2026-12-15T08:15:00Z",
-  "created_at": "2026-12-15T08:00:00Z"
+  "paid_at": "2026-12-15T08:02:14+08:00",
+  "expires_at": "2026-12-15T08:15:00+08:00",
+  "created_at": "2026-12-15T08:00:00+08:00"
 }
 ```
 
@@ -118,12 +120,12 @@ Lists sessions for your merchant in reverse chronological order using opaque cur
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `limit` | `integer` (1–100) | `20` | Number of sessions per page. |
+| `limit` | `integer` (1–100) | `25` | Number of sessions per page. |
 | `cursor` | `string` | — | Opaque `next_cursor` returned by the previous page. |
 | `status` | `string` | — | Filter by `open`, `processing`, `complete`, or `expired`. |
 | `client_reference_id` | `string` | — | Exact match lookup by your order reference. |
-| `from` | ISO 8601 timestamp | — | Filter sessions with `created_at >= from`. |
-| `to` | ISO 8601 timestamp | — | Filter sessions with `created_at <= to`. |
+| `created_from` | ISO 8601 timestamp | — | Filter sessions with `created_at >= created_from`. |
+| `created_to` | ISO 8601 timestamp | — | Filter sessions with `created_at < created_to` (exclusive). |
 
 ### Response (`200 OK`)
 
@@ -146,7 +148,7 @@ Lists sessions for your merchant in reverse chronological order using opaque cur
 
 ## Expire Session <Badge text="POST /sessions/{session_id}/expire" type="warning" />
 
-Cancels an `open` Checkout Session immediately and emits `checkout.session.expired` with `expire_reason: "merchant_cancelled"`. Requires `Idempotency-Key`.
+Cancels an `open` Checkout Session immediately and emits `checkout.session.expired` with `expire_reason: "merchant_requested"`. Requires `Idempotency-Key`.
 
 - Returns **`200 OK`** with the updated session (`status: "expired"`).
 - Returns **`409 Conflict`** if the session is currently `processing` (`code: session_in_progress`) or already `complete` (`code: session_already_complete`).
