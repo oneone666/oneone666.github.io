@@ -107,32 +107,28 @@ export default defineConfig({
                         ],
                     },
                     {
-                        text: "Northbound V2",
+                        text: "Northbound V2 (Checkout)",
                         link: "/reference/northbound-api-v2",
                         items: [
                             {
-                                text: "Authentication",
-                                link: "/reference/northbound-api-v2#authentication",
+                                text: "Overview & Quickstart",
+                                link: "/reference/northbound-api-v2",
                             },
                             {
-                                text: "Signature",
-                                link: "/reference/northbound-api-v2#signature",
+                                text: "Authentication & Signing",
+                                link: "/reference/northbound-v2/authentication",
                             },
                             {
-                                text: "List Orders",
-                                link: "/reference/northbound-api-v2#list-orders",
+                                text: "Sessions API",
+                                link: "/reference/northbound-v2/sessions",
                             },
                             {
-                                text: "Create Order",
-                                link: "/reference/northbound-api-v2#create-order",
+                                text: "Webhooks & Verification",
+                                link: "/reference/northbound-v2/webhooks",
                             },
                             {
-                                text: "Get Order",
-                                link: "/reference/northbound-api-v2#get-order",
-                            },
-                            {
-                                text: "Callback",
-                                link: "/reference/northbound-api-v2#payment-success",
+                                text: "Errors, Checklist & V1 Migration",
+                                link: "/reference/northbound-v2/errors-and-testing",
                             },
                         ],
                     },
