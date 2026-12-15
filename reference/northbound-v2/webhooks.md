@@ -26,7 +26,7 @@ Because Oneverse follows the Standard Webhooks spec verbatim, you can verify eve
   "id": "evt_4b7e91a2c3d4e5f60718293a4b5c6d7e",
   "type": "checkout.session.completed",
   "api_version": "2026-12-14",
-  "created_at": "2026-12-14T08:02:00Z",
+  "created_at": "2026-12-14T08:02:00+08:00",
   "data": {
     "session_id": "cs_8f3a9c2e1b4d70a6f5e2c1b0a9d8e7f6",
     "client_reference_id": "order-20261214-0001",
@@ -55,7 +55,7 @@ Because Oneverse follows the Standard Webhooks spec verbatim, you can verify eve
       "server_id": "tw-1",
       "role_id": "r_9921"
     },
-    "paid_at": "2026-12-14T08:01:58Z"
+    "paid_at": "2026-12-14T08:01:58+08:00"
   }
 }
 ```
@@ -67,13 +67,13 @@ Because Oneverse follows the Standard Webhooks spec verbatim, you can verify eve
   "id": "evt_91c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6",
   "type": "checkout.session.expired",
   "api_version": "2026-12-14",
-  "created_at": "2026-12-14T08:15:01Z",
+  "created_at": "2026-12-14T08:15:01+08:00",
   "data": {
     "session_id": "cs_8f3a9c2e1b4d70a6f5e2c1b0a9d8e7f6",
     "client_reference_id": "order-20261214-0001",
     "status": "expired",
     "expire_reason": "ttl_elapsed",
-    "expired_at": "2026-12-14T08:15:00Z"
+    "expired_at": "2026-12-14T08:15:00+08:00"
   }
 }
 ```
@@ -249,6 +249,6 @@ Test your verifier against this exact payload before going live:
 
 - **Fast acknowledgement:** Return any `2xx` HTTP status within **10 seconds**. Queue slow fulfillment work asynchronously after persisting `webhook-id` in your database.
 - **No redirects:** Oneverse does **not** follow `3xx` redirects on webhook endpoints and requires public `https://` URLs.
-- **Retry schedule (up to 72 hours):** `immediate`, `+10s`, `+30s`, `+2m`, `+5m`, `+15m`, `+30m`, `+1h`, `+2h`, `+6h`, `+12h`, `+24h`, `+24h` (±10% jitter).
+- **Retry schedule (up to 72 hours):** `immediate`, `+10s`, `+30s`, `+2m`, `+5m`, `+15m`, `+30m`, `+1h`, `+2h`, `+6h`, `+12h`, `+24h`, `+24h`, measured from the previous attempt. No jitter is added; delivery stops after 72 hours.
 - **Idempotency:** Store `webhook-id` in a `UNIQUE` inbox table inside the same DB transaction as your item grant. If you receive a duplicate `webhook-id`, return `200 OK` without granting twice.
 - **Out-of-order safety:** Event order is not guaranteed (e.g. `invoice.issued` may arrive before a retried `checkout.session.completed`). Handle each event type independently.

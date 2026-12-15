@@ -31,7 +31,6 @@ All Checkout v2 errors return `Content-Type: application/problem+json` with a ma
 
 | HTTP | `code` | Retryable? | Remedy |
 | --- | --- | --- | --- |
-| `400` | `missing_idempotency_key` | No | Include `Idempotency-Key` on every `POST` request. |
 | `401` | — (Gateway) | No | Check `X-API-Key`, `X-Timestamp` (within ±300s), and `X-Signature` canonical string. |
 | `403` | — (Gateway) | No | Tenant is inactive or disabled. Contact Oneverse Operations. |
 | `404` | `not_found` | No | Session ID does not exist or belongs to a different merchant. |
@@ -40,15 +39,20 @@ All Checkout v2 errors return `Content-Type: application/problem+json` with a ma
 | `409` | `idempotency_key_in_use` | **Yes** | Identical request is still in flight. Retry after `Retry-After` seconds. |
 | `409` | `session_in_progress` | **Yes** | Cannot expire a session while a payment attempt is active at the PSP. |
 | `409` | `session_already_complete` | No | Session is already paid and cannot be expired. |
+| `422` | `invalid_idempotency_key` | No | Send an `Idempotency-Key` header on every `POST`: 1–128 printable ASCII characters, no spaces. |
 | `422` | `validation_failed` | No | Inspect `errors[]` (check currency minor units, allowed game code, allowed channels, and `return_url` allow-list). |
-| `429` | `rate_limited` | **Yes** | Respect `Retry-After` header with exponential backoff. |
 | `502` / `503` | — | **Yes** | Retry with the **same** `Idempotency-Key`. |
+
+::: info Rate limits
+Checkout does not enforce a rate limit today. If you ever receive `429`, wait for `Retry-After` and retry with the same `Idempotency-Key`.
+:::
 
 ## Taiwan E-Invoices (`tw_ecpay`)
 
 For Taiwan merchants configured with `invoice_entity = tw_ecpay`:
 - The hosted payment page automatically collects the player's e-invoice choice (Oneverse member carrier, mobile barcode `/XXXXXXX`, natural person certificate, company Tax ID, or donation code).
-- When payment succeeds, Oneverse atomically records a `checkout_invoices` row and issues the e-invoice via ECPay (`/DelayIssue`, `DelayDay=1`) asynchronously with retries.
+- When payment succeeds, Oneverse atomically records a `checkout_invoices` row and issues the e-invoice through ECPay in the background, with retries.
+- Company (Tax ID) invoices are printed, so the hosted page also asks for the company address.
 - No extra API parameters are required from your backend.
 
 ## Pre-Launch Go-Live Checklist
@@ -69,8 +73,8 @@ Before switching to production (`https://gateway.oneone.com/api/checkout/v2`), v
 | Concept | Northbound V1 (Legacy) | Northbound V2 (Checkout) |
 | --- | --- | --- |
 | **Base URL** | Per-region store (`games.oneone.com`, `tw.oneone.com`, `hk.oneone.com`) | Unified Gateway (`gateway.oneone.com/api/checkout/v2`) |
-| **Auth** | Sanctum login token + per-store signing | Stateless `X-API-Key` + `X-Timestamp` + `X-Signature` |
-| **Create Order** | `POST /northbound/api/create-order` | `POST /sessions` (with `Idempotency-Key`) |
+| **Auth** | `POST /api/northbound/login` (UUID + password) for a Bearer token, plus an `X-Signature` HMAC-SHA256 of method, URL and body | Stateless `X-API-Key` + `X-Timestamp` + `X-Signature` |
+| **Create Order** | `POST /api/northbound/transactions` | `POST /sessions` (with `Idempotency-Key`) |
 | **Amounts** | Mixed major/minor units per region | Strict ISO 4217 integer minor units everywhere |
 | **Hosted Page** | Per-store paylink | Unified Blade hosted page (`zh-TW` / `en`, strict CSP) |
 | **Webhooks** | Custom unsigned or sorted-key HMAC | Standard Webhooks (`whsec_*`, 72h retries, dual-key rotation) |
