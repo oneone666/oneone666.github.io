@@ -41,7 +41,7 @@ FULL_URL
 Do not sort the JSON keys. Create one compact JSON string and use the same string when generating the signature and sending the request body.
 :::
 
-The full URL includes the query string. Its parameter order and encoding must match the request sent to the API. See [Signing API Requests](/guide/signing-requests.md) for additional details and troubleshooting.
+The full URL includes the query string. Sort the query parameters by name (A to Z) before signing, and use the same encoding in the request. See [Signing API Requests](/guide/signing-requests.md) for additional details and troubleshooting.
 
 ### Code Examples
 
