@@ -137,6 +137,10 @@ export default defineConfig({
                         link: "/reference/southbound-api",
                         items: [
                             {
+                                text: "Player Fields and Role List",
+                                link: "/reference/southbound-api#player-fields-and-role-list",
+                            },
+                            {
                                 text: "Login",
                                 link: "/reference/southbound-api#login",
                             },

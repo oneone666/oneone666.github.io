@@ -64,7 +64,12 @@ GET
 https://games.oneone.com/demo-api/orders
 ```
 
-The complete URL includes the query string. Its parameter order and encoding must match the URL sent to the API.
+The complete URL includes the query string. **Sort the query parameters by name (A to Z)** before you sign. The API sorts them before it checks the signature, so signing them in another order returns `INVALID_HMAC`. Encode special characters in the values, for example `#` as `%23` and a space as `%20`.
+
+```plaintext
+GET
+https://games.oneone.com/api/southbound/games/{uuid}/characters?server=1234&user_id=123456789
+```
 
 ## Code Examples
 
@@ -155,7 +160,8 @@ For requests with a JSON body, also send `Content-Type: application/json`.
 - Signing formatted JSON but sending compact JSON, or the reverse
 - Serializing the request body a second time after signing
 - Omitting query parameters from the signed URL
-- Changing query parameter order or URL encoding after signing
+- Not sorting the query parameters by name before signing
+- Changing the URL encoding after signing
 - Adding an extra newline at the end of the signature data
 - Returning Base64 instead of lowercase hexadecimal output
 

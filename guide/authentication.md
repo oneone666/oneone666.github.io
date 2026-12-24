@@ -25,7 +25,7 @@ curl --request GET 'https://games.oneone.com/demo-api/orders' \
 ```
 
 ::: warning
-Each time you obtain a new token, all previous tokens associated with your account will be invalidated.
+Each time you obtain a new token, all previous tokens associated with your account will be invalidated. For Southbound accounts, the secret key is replaced as well.
 :::
 
 ## Invalid Token

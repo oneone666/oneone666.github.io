@@ -1,0 +1,3462 @@
+{
+  "info": {
+    "_postman_id": "5b0d0c0e-6a54-4f0f-9f0c-5a7d1f3c2b10",
+    "name": "Oneverse Southbound API V1 - Player Fields and Role List",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Working examples of the Southbound API V1 for each type of game.\n\n## How to use\n1. Open the collection **Variables** and set `email` and `password`.\n2. Run **Login**. The token and secret key are saved and every request is signed for you.\n3. Open the folder that matches your game, replace the sample player ID in **Variables**, and run the requests from top to bottom.\n\n> **Login replaces your current token and secret key.** If a live system uses the same account, it will stop working until it logs in again. Use a test account, or paste the live `token` and `secret_key` into Variables and skip Login.\n\n> **Create Order** reserves the price from your available balance. **Confirm Order** charges your wallet and sends the top-up, so it is blocked until you set `allow_charge` to `yes`.\n\n## Which folder is my game?\n| Folder | Player fields to send | Character needed? |\n| --- | --- | --- |\n| 1. User ID only | `user_id` | No |\n| 2. User ID + Zone ID | `user_id`, `server` | No |\n| 3. User ID + server from the list | `user_id`, `server_id` | No |\n| 4. Role list, no server list | `user_id`, then the chosen character | Yes |\n| 5. Server list, then role list | `server_id`, `user_id`, then the chosen character | Yes |\n\nIf a request is not sent, open the Postman **Console** to see the reason.\n\nOpen the saved **examples** under each request to see commented sample responses.\n\nGame IDs are those of production. If you use another environment, run **List Games** until all pages are read to update them."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Signs every authenticated request (X-Signature). You do not need to edit this.",
+          "const crypto = require('crypto-js');",
+          "const resolved = (value) => pm.variables.replaceIn(value);",
+          "const stop = (message) => { console.error('NOT SENT: ' + message); pm.execution.skipRequest(); };",
+          "const decode = (value) => { try { return decodeURIComponent(value); } catch (e) { return value; } };",
+          "const encode = (value) => encodeURIComponent(value).replace(/[!'()*]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase());",
+          "",
+          "const rawUrl = resolved(pm.request.url.toString());",
+          "const missing = (rawUrl + (pm.request.body && pm.request.body.raw ? resolved(pm.request.body.raw) : '')).match(/{{(.+?)}}/);",
+          "if (missing) { stop('variable \"' + missing[1] + '\" is not set.'); return; }",
+          "",
+          "if (pm.request.url.toString().endsWith('/login')) { return; }",
+          "if (!pm.collectionVariables.get('secret_key')) { stop('run \"Login\" first.'); return; }",
+          "",
+          "// 1. HTTP method, 2. full URL with the query parameters sorted A-Z by name",
+          "const [base, query] = rawUrl.split('?');",
+          "const sortedQuery = (query || '').split('&').filter(Boolean)",
+          "    .map((pair) => { const i = pair.indexOf('='); return [decode(pair.slice(0, i)), decode(pair.slice(i + 1))]; })",
+          "    .sort((a, b) => (a[0] < b[0] ? -1 : 1))",
+          "    .map(([key, value]) => encode(key) + '=' + encode(value))",
+          "    .join('&');",
+          "const parts = [pm.request.method, base + (sortedQuery ? '?' + sortedQuery : '')];",
+          "",
+          "// 3. Compact JSON body. The same string is signed and sent.",
+          "if (pm.request.body && pm.request.body.raw) {",
+          "    let compactBody;",
+          "    try { compactBody = JSON.stringify(JSON.parse(resolved(pm.request.body.raw))); }",
+          "    catch (e) { stop('the body is not valid JSON. Is item_id empty? Run \"List Items\" of this game first.'); return; }",
+          "    pm.request.body.raw = compactBody;",
+          "    parts.push(compactBody);",
+          "}",
+          "",
+          "const signature = crypto.HmacSHA256(parts.join('\\n'), pm.collectionVariables.get('secret_key')).toString(crypto.enc.Hex);",
+          "pm.request.headers.upsert({ key: 'X-Signature', value: signature });"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://games.oneone.com",
+      "type": "string"
+    },
+    {
+      "key": "email",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "password",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "secret_key",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "allow_charge",
+      "value": "no",
+      "type": "string"
+    },
+    {
+      "key": "games_page",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "ff_game_id",
+      "value": "01a08fc8-7a79-7212-a812-8fdb1d94c7b3",
+      "type": "string"
+    },
+    {
+      "key": "ff_item_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "lol_game_id",
+      "value": "01a08fc8-9a0a-7108-8f1e-00fb8f88f760",
+      "type": "string"
+    },
+    {
+      "key": "lol_item_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "dr_game_id",
+      "value": "01a08fc8-87e5-703c-823a-aaf7178b7793",
+      "type": "string"
+    },
+    {
+      "key": "dr_item_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "codm_game_id",
+      "value": "01a08fc8-7098-7156-ae6f-b67f39364c23",
+      "type": "string"
+    },
+    {
+      "key": "codm_item_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "mlbb_game_id",
+      "value": "01a18acd-231b-7203-9218-bf41280322db",
+      "type": "string"
+    },
+    {
+      "key": "mlbb_item_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "lds_game_id",
+      "value": "01a08fc8-98ef-731a-af63-d775f62ace54",
+      "type": "string"
+    },
+    {
+      "key": "lds_item_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "pww_game_id",
+      "value": "9cdef7c4-f75e-4cb2-b863-58ea9387d637",
+      "type": "string"
+    },
+    {
+      "key": "pww_item_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "mu_game_id",
+      "value": "9ecc5616-b66a-4bc0-a577-df76e1394c86",
+      "type": "string"
+    },
+    {
+      "key": "mu_item_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "ff_player_id",
+      "value": "1234567890",
+      "type": "string"
+    },
+    {
+      "key": "mlbb_player_id",
+      "value": "123456789",
+      "type": "string"
+    },
+    {
+      "key": "mlbb_zone_id",
+      "value": "1234",
+      "type": "string"
+    },
+    {
+      "key": "lds_player_id",
+      "value": "123456789",
+      "type": "string"
+    },
+    {
+      "key": "lds_server_id",
+      "value": "Asia",
+      "type": "string"
+    },
+    {
+      "key": "pww_player_id",
+      "value": "733000000000001",
+      "type": "string"
+    },
+    {
+      "key": "mu_player_name",
+      "value": "SampleKnight",
+      "type": "string"
+    },
+    {
+      "key": "mu_server_id",
+      "value": "365",
+      "type": "string"
+    },
+    {
+      "key": "pww_character_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "pww_character_name",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "pww_server_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "pww_server_name",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "mu_user_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "mu_character_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "mu_character_name",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "mu_server_name",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "order_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "transaction_id",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Start here",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const { token, secret_key } = pm.response.json().data;",
+                  "    pm.collectionVariables.set('token', token);",
+                  "    pm.collectionVariables.set('secret_key', secret_key);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/southbound/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "southbound",
+                "login"
+              ]
+            },
+            "description": "Saves `token` and `secret_key`.\n\n**Warning:** each login invalidates the previous token and creates a new secret key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [
+            {
+              "name": "200 - Logged in",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/login",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "login"
+                  ]
+                },
+                "description": "Saves `token` and `secret_key`.\n\n**Warning:** each login invalidates the previous token and creates a new secret key.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n{\n  \"status\": \"success\",\n  \"code\": 200,\n  \"error\": null,\n  \"data\": {\n    \"token\": \"193|example-token\", // send as: Authorization: Bearer {token}\n    \"secret_key\": \"example-secret-key\" // used to calculate X-Signature\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "List Games",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const variables = { 'ff-sgmy': 'ff', 'league-of-legends-my': 'lol', 'dragon-raja': 'dr', 'codm-sgmy': 'codm', 'mlbb-sgmy': 'mlbb', 'lds': 'lds', 'perfect-world-w': 'pww', 'mu-ascension': 'mu' };",
+                  "    const { data, meta } = pm.response.json();",
+                  "    data.forEach((game) => { if (variables[game.slug]) { pm.collectionVariables.set(variables[game.slug] + '_game_id', game.id); } });",
+                  "    pm.collectionVariables.set('games_page', String(meta.current_page < meta.last_page ? meta.current_page + 1 : 1));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/southbound/games?page={{games_page}}&per_page=100",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "southbound",
+                "games"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "{{games_page}}"
+                },
+                {
+                  "key": "per_page",
+                  "value": "100",
+                  "description": "Default 20, maximum 100"
+                }
+              ]
+            },
+            "description": "Only games enabled for your account are returned. A game that is missing here cannot be ordered, even if it is on the website.\n\nThe list has several pages. Send this request again to read the next page."
+          },
+          "response": [
+            {
+              "name": "200 - Games",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/games?page={{games_page}}&per_page=100",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "games"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "{{games_page}}"
+                    },
+                    {
+                      "key": "per_page",
+                      "value": "100",
+                      "description": "Default 20, maximum 100"
+                    }
+                  ]
+                },
+                "description": "Only games enabled for your account are returned. A game that is missing here cannot be ordered, even if it is on the website.\n\nThe list has several pages. Send this request again to read the next page."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n{\n  \"status\": \"success\",\n  \"code\": 200,\n  \"error\": null,\n  \"data\": [\n    {\n      \"type\": \"game\",\n      \"id\": \"01a08fc8-7a79-7212-a812-8fdb1d94c7b3\", // game_id for all other requests\n      \"slug\": \"ff-sgmy\",\n      \"name\": \"Free Fire SGMY\",\n      \"image\": \"https://games.oneone.com/storage/games/images/F7Jf5fHFMHPBnEDNNz7VzXuPq6dMjQlElCtUIQ2i.png\",\n      \"thumbnail\": \"https://games.oneone.com/img/games/ff-sgmy.png\"\n    },\n    {\n      \"type\": \"game\",\n      \"id\": \"01a08fc8-9a0a-7108-8f1e-00fb8f88f760\",\n      \"slug\": \"league-of-legends-my\",\n      \"name\": \"League of Legends Malaysia\",\n      \"image\": \"https://games.oneone.com/storage/games/images/HklL27bI7wQHyyzFYhNauF5Iun5a4D2R0pkrp8kS.jpg\",\n      \"thumbnail\": \"https://games.oneone.com/img/games/league-of-legends-my.png\"\n    }\n  ],\n  \"links\": {\n    \"first\": \"https://games.oneone.com/api/southbound/games?page=1\",\n    \"last\": \"https://games.oneone.com/api/southbound/games?page=4\",\n    \"prev\": null,\n    \"next\": \"https://games.oneone.com/api/southbound/games?page=2\"\n  },\n  \"meta\": {\n    \"current_page\": 1,\n    \"from\": 1,\n    \"last_page\": 4, // read every page: ?page=2, ?page=3 ...\n    \"path\": \"https://games.oneone.com/api/southbound/games\",\n    \"per_page\": 2,\n    \"to\": 2,\n    \"total\": 8\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Wallet Balance",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/southbound/wallet/balance",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "southbound",
+                "wallet",
+                "balance"
+              ]
+            },
+            "description": ""
+          },
+          "response": [
+            {
+              "name": "200 - Balance",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/wallet/balance",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "wallet",
+                    "balance"
+                  ]
+                },
+                "description": ""
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n{\n  \"status\": \"success\",\n  \"code\": 200,\n  \"error\": null,\n  \"data\": {\n    \"type\": \"wallet_balance\",\n    \"id\": \"6e002789-20c3-4069-9ea6-1d971abea13e\",\n    \"currency\": \"OOC\",\n    \"value_cents\": 500000 // 5000.00 OOC. Orders that are not confirmed yet are not deducted here, but they do reduce what you can spend\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1. User ID only (Free Fire SGMY, LoL Malaysia, Dragon Raja, COD Garena SGMY)",
+      "description": "Send only `user_id`. Do not send `server_id`, `character_id` or `character_name`.",
+      "item": [
+        {
+          "name": "Show Game",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/southbound/games/{{ff_game_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "southbound",
+                "games",
+                "{{ff_game_id}}"
+              ]
+            },
+            "description": "Read `fields`. These are the exact player field names to send when verifying a player and creating an order."
+          },
+          "response": [
+            {
+              "name": "200 - Player fields",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/games/{{ff_game_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "games",
+                    "{{ff_game_id}}"
+                  ]
+                },
+                "description": "Read `fields`. These are the exact player field names to send when verifying a player and creating an order."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n// Only user_id is needed: no server and no character.\n{\n  \"status\": \"success\",\n  \"code\": 200,\n  \"error\": null,\n  \"data\": {\n    \"type\": \"game\",\n    \"id\": \"01a08fc8-7a79-7212-a812-8fdb1d94c7b3\",\n    \"slug\": \"ff-sgmy\",\n    \"name\": \"Free Fire SGMY\",\n    \"image\": \"https://games.oneone.com/storage/games/images/F7Jf5fHFMHPBnEDNNz7VzXuPq6dMjQlElCtUIQ2i.png\",\n    \"thumbnail\": \"https://games.oneone.com/img/games/ff-sgmy.png\",\n    \"fields\": [ // send exactly these player fields\n      \"user_id\"\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "List Servers",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/southbound/games/{{ff_game_id}}/servers",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "southbound",
+                "games",
+                "{{ff_game_id}}",
+                "servers"
+              ]
+            },
+            "description": "An empty list is a normal result. It means there is no list to choose from, not that the request failed."
+          },
+          "response": [
+            {
+              "name": "200 - Empty list (normal)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/games/{{ff_game_id}}/servers",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "games",
+                    "{{ff_game_id}}",
+                    "servers"
+                  ]
+                },
+                "description": "An empty list is a normal result. It means there is no list to choose from, not that the request failed."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n// Empty on purpose: this game has no server to choose. Do not send server_id.\n{\n  \"status\": \"success\",\n  \"code\": 200,\n  \"error\": null,\n  \"data\": []\n}"
+            }
+          ]
+        },
+        {
+          "name": "List Items",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Uses the first item when no item is chosen yet. Change ff_item_id in the collection variables to order another item.",
+                  "const items = pm.response.code === 200 ? pm.response.json().data : [];",
+                  "if (items.length && !pm.collectionVariables.get('ff_item_id')) { pm.collectionVariables.set('ff_item_id', String(items[0].id)); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/southbound/games/{{ff_game_id}}/items",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "southbound",
+                "games",
+                "{{ff_game_id}}",
+                "items"
+              ]
+            },
+            "description": "Use `id` as `item_id` when creating an order. The first item is saved automatically if `ff_item_id` is empty."
+          },
+          "response": []
+        },
+        {
+          "name": "Verify Player (optional)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/southbound/games/{{ff_game_id}}/characters?user_id={{ff_player_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "southbound",
+                "games",
+                "{{ff_game_id}}",
+                "characters"
+              ],
+              "query": [
+                {
+                  "key": "user_id",
+                  "value": "{{ff_player_id}}"
+                }
+              ]
+            },
+            "description": "For this game the characters endpoint only checks the player ID. HTTP 200 with an empty list means the player was accepted."
+          },
+          "response": [
+            {
+              "name": "200 - Player accepted, no character list",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/games/{{ff_game_id}}/characters?user_id={{ff_player_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "games",
+                    "{{ff_game_id}}",
+                    "characters"
+                  ],
+                  "query": [
+                    {
+                      "key": "user_id",
+                      "value": "{{ff_player_id}}"
+                    }
+                  ]
+                },
+                "description": "For this game the characters endpoint only checks the player ID. HTTP 200 with an empty list means the player was accepted."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n// data is an EMPTY list with HTTP 200: the player is accepted and this game has no character list.\n// Do not send character_id or character_name when creating the order.\n{\n  \"status\": \"success\",\n  \"code\": 200,\n  \"error\": null,\n  \"data\": []\n}"
+            },
+            {
+              "name": "500 - Missing field or invalid player",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/games/{{ff_game_id}}/characters?user_id={{ff_player_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "games",
+                    "{{ff_game_id}}",
+                    "characters"
+                  ],
+                  "query": [
+                    {
+                      "key": "user_id",
+                      "value": "{{ff_player_id}}"
+                    }
+                  ]
+                },
+                "description": "For this game the characters endpoint only checks the player ID. HTTP 200 with an empty list means the player was accepted."
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n// Returned when a required field is missing (here: server_id was sent instead of server) or the supplier rejects the player.\n// Check the field names against Show Game first, then the player ID.\n{\n  \"status\": \"error\",\n  \"code\": 500,\n  \"error\": {\n    \"code\": \"LIST_ERROR\",\n    \"message\": \"Failed to retrieve list of resources\",\n    \"tracking\": \"5ed640bc-8dcc-4fe7-bc5e-2a26ca899e1f\" // give this value to support\n  },\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create Order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Keeps the IDs for \"Get Order\" and \"Confirm Order\".",
+                  "if (pm.response.code === 201) {",
+                  "    const order = pm.response.json().data;",
+                  "    pm.collectionVariables.set('order_id', order.id);",
+                  "    pm.collectionVariables.set('transaction_id', order.transaction.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/southbound/orders",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "southbound",
+                "orders"
+              ]
+            },
+            "description": "Reserves the price from your available balance. The wallet is charged by **Confirm Order** in folder 6.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"game_id\": \"{{ff_game_id}}\",\n  \"item_id\": {{ff_item_id}},\n  \"user_id\": \"{{ff_player_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 - Order created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/orders",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "orders"
+                  ]
+                },
+                "description": "Reserves the price from your available balance. The wallet is charged by **Confirm Order** in folder 6.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"game_id\": \"{{ff_game_id}}\",\n  \"item_id\": {{ff_item_id}},\n  \"user_id\": \"{{ff_player_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n{\n  \"status\": \"success\", // new, pending, completed or cancelled\n  \"code\": 201,\n  \"error\": null,\n  \"data\": {\n    \"type\": \"order\",\n    \"id\": \"01MAKJE8EB0R7P8KJZVE20DH6S\", // order_id for Get Order\n    \"game\": \"Free Fire SGMY\",\n    \"character_id\": \"\", // empty: this game has no character\n    \"character_name\": \"\",\n    \"item\": \"Less is More 1\",\n    \"status\": \"pending\",\n    \"total_price\": \"OOC 5.00\",\n    \"transaction\": { // transaction.id below is the transaction_id for Confirm Order\n      \"type\": \"transaction\",\n      \"id\": \"01MAKJE8F36EVS215F2R2B3XZB\",\n      \"currency\": \"OOC\",\n      \"amount\": \"5.00\",\n      \"status\": \"new\"\n    }\n  }\n}"
+            },
+            {
+              "name": "422 - Player not found, or wrong server or zone",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/orders",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "orders"
+                  ]
+                },
+                "description": "Reserves the price from your available balance. The wallet is charged by **Confirm Order** in folder 6.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"game_id\": \"{{ff_game_id}}\",\n  \"item_id\": {{ff_item_id}},\n  \"user_id\": \"{{ff_player_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unprocessable Content",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n// The player was rejected. No order was created and the wallet was not touched.\n{\n  \"status\": \"error\",\n  \"code\": 422,\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"Invalid player information\",\n    \"errors\": {\n      \"user_id\": \"Invalid player information\"\n    }\n  },\n  \"data\": null\n}"
+            },
+            {
+              "name": "400 - Not enough balance",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/orders",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "orders"
+                  ]
+                },
+                "description": "Reserves the price from your available balance. The wallet is charged by **Confirm Order** in folder 6.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"game_id\": \"{{ff_game_id}}\",\n  \"item_id\": {{ff_item_id}},\n  \"user_id\": \"{{ff_player_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n{\n  \"status\": \"error\",\n  \"code\": 400,\n  \"error\": {\n    \"code\": \"INSUFFICIENT_FUNDS\",\n    \"message\": \"Insufficient funds\"\n  },\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "Other games with the same fields",
+          "item": [
+            {
+              "name": "League of Legends Malaysia",
+              "description": "`user_id` is the full Riot ID including the tag, for example `Sample#MY1`. In a GET URL write `#` as `%23`.",
+              "item": [
+                {
+                  "name": "List Items",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "// Uses the first item when no item is chosen yet. Change lol_item_id in the collection variables to order another item.",
+                          "const items = pm.response.code === 200 ? pm.response.json().data : [];",
+                          "if (items.length && !pm.collectionVariables.get('lol_item_id')) { pm.collectionVariables.set('lol_item_id', String(items[0].id)); }"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/southbound/games/{{lol_game_id}}/items",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "southbound",
+                        "games",
+                        "{{lol_game_id}}",
+                        "items"
+                      ]
+                    },
+                    "description": "Use `id` as `item_id` when creating an order. The first item is saved automatically if `lol_item_id` is empty."
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Create Order",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "// Keeps the IDs for \"Get Order\" and \"Confirm Order\".",
+                          "if (pm.response.code === 201) {",
+                          "    const order = pm.response.json().data;",
+                          "    pm.collectionVariables.set('order_id', order.id);",
+                          "    pm.collectionVariables.set('transaction_id', order.transaction.id);",
+                          "}"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/southbound/orders",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "southbound",
+                        "orders"
+                      ]
+                    },
+                    "description": "`user_id` is the full Riot ID including the tag, for example `Sample#MY1`. In a GET URL write `#` as `%23`.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"game_id\": \"{{lol_game_id}}\",\n  \"item_id\": {{lol_item_id}},\n  \"user_id\": \"Sample#MY1\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "response": [
+                    {
+                      "name": "201 - Order created",
+                      "originalRequest": {
+                        "method": "POST",
+                        "header": [
+                          {
+                            "key": "Accept",
+                            "value": "application/json"
+                          },
+                          {
+                            "key": "Content-Type",
+                            "value": "application/json"
+                          }
+                        ],
+                        "url": {
+                          "raw": "{{base_url}}/api/southbound/orders",
+                          "host": [
+                            "{{base_url}}"
+                          ],
+                          "path": [
+                            "api",
+                            "southbound",
+                            "orders"
+                          ]
+                        },
+                        "description": "`user_id` is the full Riot ID including the tag, for example `Sample#MY1`. In a GET URL write `#` as `%23`.",
+                        "body": {
+                          "mode": "raw",
+                          "raw": "{\n  \"game_id\": \"{{lol_game_id}}\",\n  \"item_id\": {{lol_item_id}},\n  \"user_id\": \"Sample#MY1\"\n}",
+                          "options": {
+                            "raw": {
+                              "language": "json"
+                            }
+                          }
+                        }
+                      },
+                      "status": "Created",
+                      "code": 201,
+                      "_postman_previewlanguage": "json",
+                      "header": [
+                        {
+                          "key": "Content-Type",
+                          "value": "application/json"
+                        }
+                      ],
+                      "cookie": [],
+                      "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n{\n  \"status\": \"success\", // new, pending, completed or cancelled\n  \"code\": 201,\n  \"error\": null,\n  \"data\": {\n    \"type\": \"order\",\n    \"id\": \"01MAKJE8TMSXQ5AQY5NQZSFMJ7\", // order_id for Get Order\n    \"game\": \"League of Legends Malaysia\",\n    \"character_id\": \"\", // empty: this game has no character\n    \"character_name\": \"\",\n    \"item\": \"1380\",\n    \"status\": \"pending\",\n    \"total_price\": \"OOC 5.00\",\n    \"transaction\": { // transaction.id below is the transaction_id for Confirm Order\n      \"type\": \"transaction\",\n      \"id\": \"01MAKJE8V68S8CXVA6PF08EXHR\",\n      \"currency\": \"OOC\",\n      \"amount\": \"5.00\",\n      \"status\": \"new\"\n    }\n  }\n}"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Dragon Raja",
+              "description": "Send only `user_id`.",
+              "item": [
+                {
+                  "name": "List Items",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "// Uses the first item when no item is chosen yet. Change dr_item_id in the collection variables to order another item.",
+                          "const items = pm.response.code === 200 ? pm.response.json().data : [];",
+                          "if (items.length && !pm.collectionVariables.get('dr_item_id')) { pm.collectionVariables.set('dr_item_id', String(items[0].id)); }"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/southbound/games/{{dr_game_id}}/items",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "southbound",
+                        "games",
+                        "{{dr_game_id}}",
+                        "items"
+                      ]
+                    },
+                    "description": "Use `id` as `item_id` when creating an order. The first item is saved automatically if `dr_item_id` is empty."
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Create Order",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "// Keeps the IDs for \"Get Order\" and \"Confirm Order\".",
+                          "if (pm.response.code === 201) {",
+                          "    const order = pm.response.json().data;",
+                          "    pm.collectionVariables.set('order_id', order.id);",
+                          "    pm.collectionVariables.set('transaction_id', order.transaction.id);",
+                          "}"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/southbound/orders",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "southbound",
+                        "orders"
+                      ]
+                    },
+                    "description": "Send only `user_id`.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"game_id\": \"{{dr_game_id}}\",\n  \"item_id\": {{dr_item_id}},\n  \"user_id\": \"123456789\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "response": []
+                }
+              ]
+            },
+            {
+              "name": "Call of Duty Mobile Garena SGMY",
+              "description": "Send only `user_id`.",
+              "item": [
+                {
+                  "name": "List Items",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "// Uses the first item when no item is chosen yet. Change codm_item_id in the collection variables to order another item.",
+                          "const items = pm.response.code === 200 ? pm.response.json().data : [];",
+                          "if (items.length && !pm.collectionVariables.get('codm_item_id')) { pm.collectionVariables.set('codm_item_id', String(items[0].id)); }"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/southbound/games/{{codm_game_id}}/items",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "southbound",
+                        "games",
+                        "{{codm_game_id}}",
+                        "items"
+                      ]
+                    },
+                    "description": "Use `id` as `item_id` when creating an order. The first item is saved automatically if `codm_item_id` is empty."
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Create Order",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "// Keeps the IDs for \"Get Order\" and \"Confirm Order\".",
+                          "if (pm.response.code === 201) {",
+                          "    const order = pm.response.json().data;",
+                          "    pm.collectionVariables.set('order_id', order.id);",
+                          "    pm.collectionVariables.set('transaction_id', order.transaction.id);",
+                          "}"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/southbound/orders",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "southbound",
+                        "orders"
+                      ]
+                    },
+                    "description": "Send only `user_id`.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"game_id\": \"{{codm_game_id}}\",\n  \"item_id\": {{codm_item_id}},\n  \"user_id\": \"123456789\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "response": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. User ID + Zone ID (Mobile Legends)",
+      "description": "Mobile Legends needs the Zone ID in a field named `server`, **not** `server_id`. The player types it: for `123456789 (1234)`, the User ID is `123456789` and the Zone ID is `1234`.",
+      "item": [
+        {
+          "name": "Show Game",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/southbound/games/{{mlbb_game_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "southbound",
+                "games",
+                "{{mlbb_game_id}}"
+              ]
+            },
+            "description": "Read `fields`. These are the exact player field names to send when verifying a player and creating an order."
+          },
+          "response": [
+            {
+              "name": "200 - Player fields",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/games/{{mlbb_game_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "games",
+                    "{{mlbb_game_id}}"
+                  ]
+                },
+                "description": "Read `fields`. These are the exact player field names to send when verifying a player and creating an order."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n// The zone field is named \"server\", not \"server_id\".\n{\n  \"status\": \"success\",\n  \"code\": 200,\n  \"error\": null,\n  \"data\": {\n    \"type\": \"game\",\n    \"id\": \"01a18acd-231b-7203-9218-bf41280322db\",\n    \"slug\": \"mlbb-sgmy\",\n    \"name\": \"Mobile Legends SG/MY\",\n    \"image\": \"https://games.oneone.com/storage/games/images/qrozMLCen2bYV3GrvVoaVGTTi9aX8EDAbBlQKNck.png\",\n    \"thumbnail\": \"https://games.oneone.com/img/games/mlbb-sgmy.png\",\n    \"fields\": [ // \"server\" is the Zone ID\n      \"user_id\",\n      \"server\"\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "List Servers",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/southbound/games/{{mlbb_game_id}}/servers",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "southbound",
+                "games",
+                "{{mlbb_game_id}}",
+                "servers"
+              ]
+            },
+            "description": "An empty list is a normal result. It means there is no list to choose from, not that the request failed."
+          },
+          "response": [
+            {
+              "name": "200 - Empty list (normal)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/games/{{mlbb_game_id}}/servers",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "games",
+                    "{{mlbb_game_id}}",
+                    "servers"
+                  ]
+                },
+                "description": "An empty list is a normal result. It means there is no list to choose from, not that the request failed."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n// Empty on purpose: the player types the Zone ID, there is no list to choose from.\n{\n  \"status\": \"success\",\n  \"code\": 200,\n  \"error\": null,\n  \"data\": []\n}"
+            }
+          ]
+        },
+        {
+          "name": "List Items",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Uses the first item when no item is chosen yet. Change mlbb_item_id in the collection variables to order another item.",
+                  "const items = pm.response.code === 200 ? pm.response.json().data : [];",
+                  "if (items.length && !pm.collectionVariables.get('mlbb_item_id')) { pm.collectionVariables.set('mlbb_item_id', String(items[0].id)); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/southbound/games/{{mlbb_game_id}}/items",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "southbound",
+                "games",
+                "{{mlbb_game_id}}",
+                "items"
+              ]
+            },
+            "description": "Use `id` as `item_id` when creating an order. The first item is saved automatically if `mlbb_item_id` is empty."
+          },
+          "response": [
+            {
+              "name": "200 - Items",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/games/{{mlbb_game_id}}/items",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "games",
+                    "{{mlbb_game_id}}",
+                    "items"
+                  ]
+                },
+                "description": "Use `id` as `item_id` when creating an order. The first item is saved automatically if `mlbb_item_id` is empty."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n{\n  \"status\": \"success\",\n  \"code\": 200,\n  \"error\": null,\n  \"data\": [\n    {\n      \"type\": \"game_item\",\n      \"id\": 6284, // item_id for Create Order\n      \"name\": \"98 Diamonds\",\n      \"channels\": [\n        {\n          \"channel_name\": \"OOC\",\n          \"channel_slug\": \"ooc\",\n          \"currency\": \"OOC\",\n          \"base_price\": \"5.00\", // price for your account\n          \"base_price_cents\": 500 // same price in cents\n        }\n      ]\n    },\n    {\n      \"type\": \"game_item\",\n      \"id\": 6283,\n      \"name\": \"70 Diamonds\",\n      \"channels\": [\n        {\n          \"channel_name\": \"OOC\",\n          \"channel_slug\": \"ooc\",\n          \"currency\": \"OOC\",\n          \"base_price\": \"5.00\",\n          \"base_price_cents\": 500\n        }\n      ]\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Verify Player (optional)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/southbound/games/{{mlbb_game_id}}/characters?server={{mlbb_zone_id}}&user_id={{mlbb_player_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "southbound",
+                "games",
+                "{{mlbb_game_id}}",
+                "characters"
+              ],
+              "query": [
+                {
+                  "key": "server",
+                  "value": "{{mlbb_zone_id}}",
+                  "description": "Zone ID"
+                },
+                {
+                  "key": "user_id",
+                  "value": "{{mlbb_player_id}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": [
+            {
+              "name": "200 - Player accepted, no character list",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/games/{{mlbb_game_id}}/characters?server={{mlbb_zone_id}}&user_id={{mlbb_player_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "games",
+                    "{{mlbb_game_id}}",
+                    "characters"
+                  ],
+                  "query": [
+                    {
+                      "key": "server",
+                      "value": "{{mlbb_zone_id}}",
+                      "description": "Zone ID"
+                    },
+                    {
+                      "key": "user_id",
+                      "value": "{{mlbb_player_id}}"
+                    }
+                  ]
+                },
+                "description": ""
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n// data is an EMPTY list with HTTP 200: the player is accepted and this game has no character list.\n// Do not send character_id or character_name when creating the order.\n{\n  \"status\": \"success\",\n  \"code\": 200,\n  \"error\": null,\n  \"data\": []\n}"
+            },
+            {
+              "name": "500 - Missing field or invalid player",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/games/{{mlbb_game_id}}/characters?server={{mlbb_zone_id}}&user_id={{mlbb_player_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "games",
+                    "{{mlbb_game_id}}",
+                    "characters"
+                  ],
+                  "query": [
+                    {
+                      "key": "server",
+                      "value": "{{mlbb_zone_id}}",
+                      "description": "Zone ID"
+                    },
+                    {
+                      "key": "user_id",
+                      "value": "{{mlbb_player_id}}"
+                    }
+                  ]
+                },
+                "description": ""
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n// Returned when a required field is missing (here: server_id was sent instead of server) or the supplier rejects the player.\n// Check the field names against Show Game first, then the player ID.\n{\n  \"status\": \"error\",\n  \"code\": 500,\n  \"error\": {\n    \"code\": \"LIST_ERROR\",\n    \"message\": \"Failed to retrieve list of resources\",\n    \"tracking\": \"5ed640bc-8dcc-4fe7-bc5e-2a26ca899e1f\" // give this value to support\n  },\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create Order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Keeps the IDs for \"Get Order\" and \"Confirm Order\".",
+                  "if (pm.response.code === 201) {",
+                  "    const order = pm.response.json().data;",
+                  "    pm.collectionVariables.set('order_id', order.id);",
+                  "    pm.collectionVariables.set('transaction_id', order.transaction.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/southbound/orders",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "southbound",
+                "orders"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"game_id\": \"{{mlbb_game_id}}\",\n  \"item_id\": {{mlbb_item_id}},\n  \"user_id\": \"{{mlbb_player_id}}\",\n  \"server\": \"{{mlbb_zone_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 - Order created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/orders",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "orders"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"game_id\": \"{{mlbb_game_id}}\",\n  \"item_id\": {{mlbb_item_id}},\n  \"user_id\": \"{{mlbb_player_id}}\",\n  \"server\": \"{{mlbb_zone_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n{\n  \"status\": \"success\", // new, pending, completed or cancelled\n  \"code\": 201,\n  \"error\": null,\n  \"data\": {\n    \"type\": \"order\",\n    \"id\": \"01MAKJE8XJ56SC9HA6CJDDZ2HG\", // order_id for Get Order\n    \"game\": \"Mobile Legends SG/MY\",\n    \"character_id\": \"\", // empty: this game has no character\n    \"character_name\": \"\",\n    \"item\": \"98 Diamonds\",\n    \"status\": \"pending\",\n    \"total_price\": \"OOC 5.00\",\n    \"transaction\": { // transaction.id below is the transaction_id for Confirm Order\n      \"type\": \"transaction\",\n      \"id\": \"01MAKJE8Y5HFZZNQF3HYM7JNN8\",\n      \"currency\": \"OOC\",\n      \"amount\": \"5.00\",\n      \"status\": \"new\"\n    }\n  }\n}"
+            },
+            {
+              "name": "422 - server_id sent instead of server",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/orders",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "orders"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"game_id\": \"{{mlbb_game_id}}\",\n  \"item_id\": {{mlbb_item_id}},\n  \"user_id\": \"{{mlbb_player_id}}\",\n  \"server\": \"{{mlbb_zone_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unprocessable Content",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n// Common mistake: server_id was sent, but Mobile Legends needs server.\n{\n  \"status\": \"error\",\n  \"code\": 422,\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"The server field is required.\",\n    \"errors\": {\n      \"server\": \"The server field is required.\"\n    }\n  },\n  \"data\": null\n}"
+            },
+            {
+              "name": "422 - Player not found, or wrong server or zone",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/orders",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "orders"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"game_id\": \"{{mlbb_game_id}}\",\n  \"item_id\": {{mlbb_item_id}},\n  \"user_id\": \"{{mlbb_player_id}}\",\n  \"server\": \"{{mlbb_zone_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unprocessable Content",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n// The player was rejected. No order was created and the wallet was not touched.\n{\n  \"status\": \"error\",\n  \"code\": 422,\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"Invalid player information\",\n    \"errors\": {\n      \"user_id\": \"Invalid player information\"\n    }\n  },\n  \"data\": null\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. User ID + server from the list (Love and Deepspace)",
+      "description": "`fields` contains `server_id` and **List Servers** returns the choices. Send the `id` of the chosen server.",
+      "item": [
+        {
+          "name": "Show Game",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/southbound/games/{{lds_game_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "southbound",
+                "games",
+                "{{lds_game_id}}"
+              ]
+            },
+            "description": "Read `fields`. These are the exact player field names to send when verifying a player and creating an order."
+          },
+          "response": [
+            {
+              "name": "200 - Player fields",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/games/{{lds_game_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "games",
+                    "{{lds_game_id}}"
+                  ]
+                },
+                "description": "Read `fields`. These are the exact player field names to send when verifying a player and creating an order."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n{\n  \"status\": \"success\",\n  \"code\": 200,\n  \"error\": null,\n  \"data\": {\n    \"type\": \"game\",\n    \"id\": \"01a08fc8-98ef-731a-af63-d775f62ace54\",\n    \"slug\": \"lds\",\n    \"name\": \"Love and Deepspace\",\n    \"image\": \"https://games.oneone.com/storage/games/images/CT0tqBTEiUZnO80qJe5VI9aKtOQPUceSmU51TNHv.png\",\n    \"thumbnail\": \"https://games.oneone.com/img/games/lds.png\",\n    \"fields\": [ // server_id comes from List Servers\n      \"user_id\",\n      \"server_id\"\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "List Servers",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/southbound/games/{{lds_game_id}}/servers",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "southbound",
+                "games",
+                "{{lds_game_id}}",
+                "servers"
+              ]
+            },
+            "description": "An empty list is a normal result. It means there is no list to choose from, not that the request failed."
+          },
+          "response": [
+            {
+              "name": "200 - Server list",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/games/{{lds_game_id}}/servers",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "games",
+                    "{{lds_game_id}}",
+                    "servers"
+                  ]
+                },
+                "description": "An empty list is a normal result. It means there is no list to choose from, not that the request failed."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n{\n  \"status\": \"success\",\n  \"code\": 200,\n  \"error\": null,\n  \"data\": [\n    {\n      \"type\": \"game_server\",\n      \"id\": \"Asia\", // send this value as server_id\n      \"name\": \"Asia\" // show this text to the player\n    },\n    {\n      \"type\": \"game_server\",\n      \"id\": \"America\",\n      \"name\": \"America\"\n    },\n    {\n      \"type\": \"game_server\",\n      \"id\": \"Europe\",\n      \"name\": \"Europe\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "List Items",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Uses the first item when no item is chosen yet. Change lds_item_id in the collection variables to order another item.",
+                  "const items = pm.response.code === 200 ? pm.response.json().data : [];",
+                  "if (items.length && !pm.collectionVariables.get('lds_item_id')) { pm.collectionVariables.set('lds_item_id', String(items[0].id)); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/southbound/games/{{lds_game_id}}/items",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "southbound",
+                "games",
+                "{{lds_game_id}}",
+                "items"
+              ]
+            },
+            "description": "Use `id` as `item_id` when creating an order. The first item is saved automatically if `lds_item_id` is empty."
+          },
+          "response": []
+        },
+        {
+          "name": "Verify Player (optional)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/southbound/games/{{lds_game_id}}/characters?server_id={{lds_server_id}}&user_id={{lds_player_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "southbound",
+                "games",
+                "{{lds_game_id}}",
+                "characters"
+              ],
+              "query": [
+                {
+                  "key": "server_id",
+                  "value": "{{lds_server_id}}"
+                },
+                {
+                  "key": "user_id",
+                  "value": "{{lds_player_id}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": [
+            {
+              "name": "200 - Player accepted, no character list",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/games/{{lds_game_id}}/characters?server_id={{lds_server_id}}&user_id={{lds_player_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "games",
+                    "{{lds_game_id}}",
+                    "characters"
+                  ],
+                  "query": [
+                    {
+                      "key": "server_id",
+                      "value": "{{lds_server_id}}"
+                    },
+                    {
+                      "key": "user_id",
+                      "value": "{{lds_player_id}}"
+                    }
+                  ]
+                },
+                "description": ""
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n// data is an EMPTY list with HTTP 200: the player is accepted and this game has no character list.\n// Do not send character_id or character_name when creating the order.\n{\n  \"status\": \"success\",\n  \"code\": 200,\n  \"error\": null,\n  \"data\": []\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create Order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Keeps the IDs for \"Get Order\" and \"Confirm Order\".",
+                  "if (pm.response.code === 201) {",
+                  "    const order = pm.response.json().data;",
+                  "    pm.collectionVariables.set('order_id', order.id);",
+                  "    pm.collectionVariables.set('transaction_id', order.transaction.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/southbound/orders",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "southbound",
+                "orders"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"game_id\": \"{{lds_game_id}}\",\n  \"item_id\": {{lds_item_id}},\n  \"user_id\": \"{{lds_player_id}}\",\n  \"server_id\": \"{{lds_server_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 - Order created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/orders",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "orders"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"game_id\": \"{{lds_game_id}}\",\n  \"item_id\": {{lds_item_id}},\n  \"user_id\": \"{{lds_player_id}}\",\n  \"server_id\": \"{{lds_server_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n{\n  \"status\": \"success\", // new, pending, completed or cancelled\n  \"code\": 201,\n  \"error\": null,\n  \"data\": {\n    \"type\": \"order\",\n    \"id\": \"01MAKJE987Z3KM2MDR80J45Q3W\", // order_id for Get Order\n    \"game\": \"Love and Deepspace\",\n    \"character_id\": \"\", // empty: this game has no character\n    \"character_name\": \"\",\n    \"item\": \"6480\",\n    \"status\": \"pending\",\n    \"total_price\": \"OOC 5.00\",\n    \"transaction\": { // transaction.id below is the transaction_id for Confirm Order\n      \"type\": \"transaction\",\n      \"id\": \"01MAKJE98Z7FNQWE83EM3S2XSQ\",\n      \"currency\": \"OOC\",\n      \"amount\": \"5.00\",\n      \"status\": \"new\"\n    }\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Role list, no server list (Perfect World W 完美世界W)",
+      "description": "**The characters request is required.** The player gives a User ID, you show the returned characters, and the chosen character fills the order.\n\n| Character response | Create Order field |\n| --- | --- |\n| `id` | `character_id` |\n| `name` | `character_name` |\n| `server_id` | `server_id` |\n| `server_name` | `server_name` (optional) |\n| `level` | `character_level` (optional) |\n\nSame pattern: 天龍八部2：新世界, Hero Go, Dungeon of Exile, Grand Crown, Twilight Chronicle.",
+      "item": [
+        {
+          "name": "Show Game",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/southbound/games/{{pww_game_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "southbound",
+                "games",
+                "{{pww_game_id}}"
+              ]
+            },
+            "description": "Read `fields`. These are the exact player field names to send when verifying a player and creating an order."
+          },
+          "response": [
+            {
+              "name": "200 - Player fields",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/games/{{pww_game_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "games",
+                    "{{pww_game_id}}"
+                  ]
+                },
+                "description": "Read `fields`. These are the exact player field names to send when verifying a player and creating an order."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n// fields lists only user_id. The order also needs the server and character from List Characters.\n{\n  \"status\": \"success\",\n  \"code\": 200,\n  \"error\": null,\n  \"data\": {\n    \"type\": \"game\",\n    \"id\": \"9cdef7c4-f75e-4cb2-b863-58ea9387d637\",\n    \"slug\": \"perfect-world-w\",\n    \"name\": \"完美世界W\",\n    \"image\": \"https://games.oneone.com/storage/games/images/AlOBAWWYQOSLiwycUskjx7F6gXVp9PlCKOhJVOnr.png\",\n    \"thumbnail\": \"https://games.oneone.com/img/games/perfect-world-w.png\",\n    \"fields\": [ // user_id is used to load the role list\n      \"user_id\"\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "List Servers",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/southbound/games/{{pww_game_id}}/servers",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "southbound",
+                "games",
+                "{{pww_game_id}}",
+                "servers"
+              ]
+            },
+            "description": "An empty list is a normal result. It means there is no list to choose from, not that the request failed."
+          },
+          "response": [
+            {
+              "name": "200 - Empty list (normal)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/games/{{pww_game_id}}/servers",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "games",
+                    "{{pww_game_id}}",
+                    "servers"
+                  ]
+                },
+                "description": "An empty list is a normal result. It means there is no list to choose from, not that the request failed."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n// Empty on purpose: server_id comes from the chosen character.\n{\n  \"status\": \"success\",\n  \"code\": 200,\n  \"error\": null,\n  \"data\": []\n}"
+            }
+          ]
+        },
+        {
+          "name": "List Items",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Uses the first item when no item is chosen yet. Change pww_item_id in the collection variables to order another item.",
+                  "const items = pm.response.code === 200 ? pm.response.json().data : [];",
+                  "if (items.length && !pm.collectionVariables.get('pww_item_id')) { pm.collectionVariables.set('pww_item_id', String(items[0].id)); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/southbound/games/{{pww_game_id}}/items",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "southbound",
+                "games",
+                "{{pww_game_id}}",
+                "items"
+              ]
+            },
+            "description": "Use `id` as `item_id` when creating an order. The first item is saved automatically if `pww_item_id` is empty."
+          },
+          "response": []
+        },
+        {
+          "name": "List Characters (required)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Copies the FIRST character into the variables used by \"Create Order\".",
+                  "// In your system, let the player choose from the list.",
+                  "const characters = pm.response.code === 200 ? pm.response.json().data : [];",
+                  "if (characters.length) {",
+                  "    const save = (key, value) => pm.collectionVariables.set('pww_' + key, JSON.stringify(String(value === undefined || value === null ? '' : value)).slice(1, -1));",
+                  "    const character = characters[0];",
+                  "    save('character_id', character.id);",
+                  "    save('character_name', character.name);",
+                  "    save('server_id', character.server_id);",
+                  "    save('server_name', character.server_name);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/southbound/games/{{pww_game_id}}/characters?user_id={{pww_player_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "southbound",
+                "games",
+                "{{pww_game_id}}",
+                "characters"
+              ],
+              "query": [
+                {
+                  "key": "user_id",
+                  "value": "{{pww_player_id}}",
+                  "description": "Account User ID, not the character ID"
+                }
+              ]
+            },
+            "description": "`user_id` is the numeric **account** User ID, not the character ID and not a login name."
+          },
+          "response": [
+            {
+              "name": "200 - Role list",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/games/{{pww_game_id}}/characters?user_id={{pww_player_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "games",
+                    "{{pww_game_id}}",
+                    "characters"
+                  ],
+                  "query": [
+                    {
+                      "key": "user_id",
+                      "value": "{{pww_player_id}}",
+                      "description": "Account User ID, not the character ID"
+                    }
+                  ]
+                },
+                "description": "`user_id` is the numeric **account** User ID, not the character ID and not a login name."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n// The player has two characters, on two servers. Let the player choose one.\n{\n  \"status\": \"success\",\n  \"code\": 200,\n  \"error\": null,\n  \"data\": [\n    {\n      \"type\": \"game_character\",\n      \"id\": \"2820000000000000001\", // -> character_id\n      \"name\": \"SampleHero\", // -> character_name\n      \"server_id\": \"10001\", // -> server_id\n      \"server_name\": \"神魔之戰\", // -> server_name (optional)\n      \"level\": 259 // -> character_level (optional)\n    },\n    {\n      \"type\": \"game_character\",\n      \"id\": \"2820000000000000002\",\n      \"name\": \"SampleMage\",\n      \"server_id\": \"10002\",\n      \"server_name\": \"天外飛仙\",\n      \"level\": 87\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create Order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Keeps the IDs for \"Get Order\" and \"Confirm Order\".",
+                  "if (pm.response.code === 201) {",
+                  "    const order = pm.response.json().data;",
+                  "    pm.collectionVariables.set('order_id', order.id);",
+                  "    pm.collectionVariables.set('transaction_id', order.transaction.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/southbound/orders",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "southbound",
+                "orders"
+              ]
+            },
+            "description": "Send every ID as a string. Character IDs have up to 19 digits and lose digits when handled as a number.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"game_id\": \"{{pww_game_id}}\",\n  \"item_id\": {{pww_item_id}},\n  \"user_id\": \"{{pww_player_id}}\",\n  \"server_id\": \"{{pww_server_id}}\",\n  \"server_name\": \"{{pww_server_name}}\",\n  \"character_id\": \"{{pww_character_id}}\",\n  \"character_name\": \"{{pww_character_name}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 - Order created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/orders",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "orders"
+                  ]
+                },
+                "description": "Send every ID as a string. Character IDs have up to 19 digits and lose digits when handled as a number.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"game_id\": \"{{pww_game_id}}\",\n  \"item_id\": {{pww_item_id}},\n  \"user_id\": \"{{pww_player_id}}\",\n  \"server_id\": \"{{pww_server_id}}\",\n  \"server_name\": \"{{pww_server_name}}\",\n  \"character_id\": \"{{pww_character_id}}\",\n  \"character_name\": \"{{pww_character_name}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n{\n  \"status\": \"success\", // new, pending, completed or cancelled\n  \"code\": 201,\n  \"error\": null,\n  \"data\": {\n    \"type\": \"order\",\n    \"id\": \"01MAKJE9CRF4RZ69D9W0Z4XFBF\", // order_id for Get Order\n    \"game\": \"完美世界W\",\n    \"character_id\": \"2820000000000000001\", // the character you sent\n    \"character_name\": \"SampleHero\",\n    \"item\": \"4999諸神幣+回饋328綁元\",\n    \"status\": \"pending\",\n    \"total_price\": \"OOC 5.00\",\n    \"transaction\": { // transaction.id below is the transaction_id for Confirm Order\n      \"type\": \"transaction\",\n      \"id\": \"01MAKJE9DADTBT64WC2EQPYKQE\",\n      \"currency\": \"OOC\",\n      \"amount\": \"5.00\",\n      \"status\": \"new\"\n    }\n  }\n}"
+            },
+            {
+              "name": "422 - Character not sent",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/orders",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "orders"
+                  ]
+                },
+                "description": "Send every ID as a string. Character IDs have up to 19 digits and lose digits when handled as a number.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"game_id\": \"{{pww_game_id}}\",\n  \"item_id\": {{pww_item_id}},\n  \"user_id\": \"{{pww_player_id}}\",\n  \"server_id\": \"{{pww_server_id}}\",\n  \"server_name\": \"{{pww_server_name}}\",\n  \"character_id\": \"{{pww_character_id}}\",\n  \"character_name\": \"{{pww_character_name}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unprocessable Content",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n// This game needs a character. Run List Characters and send the chosen one.\n{\n  \"status\": \"error\",\n  \"code\": 422,\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"The server id field is required. (and 2 more errors)\",\n    \"errors\": {\n      \"server_id\": \"The server id field is required.\",\n      \"character_id\": \"The character id field is required.\",\n      \"character_name\": \"The character name field is required.\"\n    }\n  },\n  \"data\": null\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Server list, then role list (MU Ascension)",
+      "description": "**The characters request is required.** Choose a server, look up the character on it, then order.\n\nSame pattern: MU Monarch SEA, Ragnarok Origin Global.",
+      "item": [
+        {
+          "name": "Show Game",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/southbound/games/{{mu_game_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "southbound",
+                "games",
+                "{{mu_game_id}}"
+              ]
+            },
+            "description": "Read `fields`. These are the exact player field names to send when verifying a player and creating an order."
+          },
+          "response": [
+            {
+              "name": "200 - Player fields",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/games/{{mu_game_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "games",
+                    "{{mu_game_id}}"
+                  ]
+                },
+                "description": "Read `fields`. These are the exact player field names to send when verifying a player and creating an order."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n// fields is EMPTY: this game always needs server_id, user_id, character_id and character_name.\n{\n  \"status\": \"success\",\n  \"code\": 200,\n  \"error\": null,\n  \"data\": {\n    \"type\": \"game\",\n    \"id\": \"9ecc5616-b66a-4bc0-a577-df76e1394c86\",\n    \"slug\": \"mu-ascension\",\n    \"name\": \"MU Ascension\",\n    \"image\": \"https://games.oneone.com/storage/games/images/e7qzv1QPqosfdrExPWIJyKjqYki6UbZ0YiKkS1NT.png\",\n    \"thumbnail\": \"https://games.oneone.com/img/games/mu-ascension.png\",\n    \"fields\": [] // empty means: server, user and character are all required\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "List Servers",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/southbound/games/{{mu_game_id}}/servers",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "southbound",
+                "games",
+                "{{mu_game_id}}",
+                "servers"
+              ]
+            },
+            "description": "An empty list is a normal result. It means there is no list to choose from, not that the request failed."
+          },
+          "response": [
+            {
+              "name": "200 - Server list",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/games/{{mu_game_id}}/servers",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "games",
+                    "{{mu_game_id}}",
+                    "servers"
+                  ]
+                },
+                "description": "An empty list is a normal result. It means there is no list to choose from, not that the request failed."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n{\n  \"status\": \"success\",\n  \"code\": 200,\n  \"error\": null,\n  \"data\": [\n    {\n      \"type\": \"game_server\",\n      \"id\": \"365\", // use as server_id\n      \"name\": \"Asgard-1\" // show this text to the player\n    },\n    {\n      \"type\": \"game_server\",\n      \"id\": \"366\",\n      \"name\": \"Asgard-2\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "List Items",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Uses the first item when no item is chosen yet. Change mu_item_id in the collection variables to order another item.",
+                  "const items = pm.response.code === 200 ? pm.response.json().data : [];",
+                  "if (items.length && !pm.collectionVariables.get('mu_item_id')) { pm.collectionVariables.set('mu_item_id', String(items[0].id)); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/southbound/games/{{mu_game_id}}/items",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "southbound",
+                "games",
+                "{{mu_game_id}}",
+                "items"
+              ]
+            },
+            "description": "Use `id` as `item_id` when creating an order. The first item is saved automatically if `mu_item_id` is empty."
+          },
+          "response": []
+        },
+        {
+          "name": "List Characters (required)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Copies the FIRST character into the variables used by \"Create Order\".",
+                  "// In your system, let the player choose from the list.",
+                  "const characters = pm.response.code === 200 ? pm.response.json().data : [];",
+                  "if (characters.length) {",
+                  "    const save = (key, value) => pm.collectionVariables.set('mu_' + key, JSON.stringify(String(value === undefined || value === null ? '' : value)).slice(1, -1));",
+                  "    const character = characters[0];",
+                  "    save('character_id', character.id);",
+                  "    save('character_name', character.name);",
+                  "    save('server_id', character.server_id);",
+                  "    save('server_name', character.server_name);",
+                  "    save('user_id', character.user_id); // send this user_id, not the text the player typed",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/southbound/games/{{mu_game_id}}/characters?account_id={{mu_player_name}}&server_id={{mu_server_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "southbound",
+                "games",
+                "{{mu_game_id}}",
+                "characters"
+              ],
+              "query": [
+                {
+                  "key": "account_id",
+                  "value": "{{mu_player_name}}",
+                  "description": "For MU: the character name"
+                },
+                {
+                  "key": "server_id",
+                  "value": "{{mu_server_id}}"
+                }
+              ]
+            },
+            "description": "For MU, `account_id` is the character name on the chosen server. For Ragnarok Origin Global it is the game account ID."
+          },
+          "response": [
+            {
+              "name": "200 - Role list",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/games/{{mu_game_id}}/characters?account_id={{mu_player_name}}&server_id={{mu_server_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "games",
+                    "{{mu_game_id}}",
+                    "characters"
+                  ],
+                  "query": [
+                    {
+                      "key": "account_id",
+                      "value": "{{mu_player_name}}",
+                      "description": "For MU: the character name"
+                    },
+                    {
+                      "key": "server_id",
+                      "value": "{{mu_server_id}}"
+                    }
+                  ]
+                },
+                "description": "For MU, `account_id` is the character name on the chosen server. For Ragnarok Origin Global it is the game account ID."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n{\n  \"status\": \"success\",\n  \"code\": 200,\n  \"error\": null,\n  \"data\": [\n    {\n      \"type\": \"game_character\",\n      \"id\": \"1690000000000000001\", // -> character_id\n      \"name\": \"SampleKnight\", // -> character_name\n      \"user_id\": \"172000000000000001\", // -> user_id. When this is returned, send it instead of what the player typed\n      \"server_id\": \"365\", // -> server_id\n      \"server_name\": \"Asgard-1\", // -> server_name (optional)\n      \"level\": \"527\" // -> character_level (optional). Can be a string or a number\n    }\n  ]\n}"
+            },
+            {
+              "name": "200 - No character found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/games/{{mu_game_id}}/characters?account_id={{mu_player_name}}&server_id={{mu_server_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "games",
+                    "{{mu_game_id}}",
+                    "characters"
+                  ],
+                  "query": [
+                    {
+                      "key": "account_id",
+                      "value": "{{mu_player_name}}",
+                      "description": "For MU: the character name"
+                    },
+                    {
+                      "key": "server_id",
+                      "value": "{{mu_server_id}}"
+                    }
+                  ]
+                },
+                "description": "For MU, `account_id` is the character name on the chosen server. For Ragnarok Origin Global it is the game account ID."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n// For a role list game an EMPTY list means no character was found. Do not create the order.\n// Ask the player to check the server and the name.\n{\n  \"status\": \"success\",\n  \"code\": 200,\n  \"error\": null,\n  \"data\": []\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create Order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Keeps the IDs for \"Get Order\" and \"Confirm Order\".",
+                  "if (pm.response.code === 201) {",
+                  "    const order = pm.response.json().data;",
+                  "    pm.collectionVariables.set('order_id', order.id);",
+                  "    pm.collectionVariables.set('transaction_id', order.transaction.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/southbound/orders",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "southbound",
+                "orders"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"game_id\": \"{{mu_game_id}}\",\n  \"item_id\": {{mu_item_id}},\n  \"user_id\": \"{{mu_user_id}}\",\n  \"server_id\": \"{{mu_server_id}}\",\n  \"server_name\": \"{{mu_server_name}}\",\n  \"character_id\": \"{{mu_character_id}}\",\n  \"character_name\": \"{{mu_character_name}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 - Order created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/orders",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "orders"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"game_id\": \"{{mu_game_id}}\",\n  \"item_id\": {{mu_item_id}},\n  \"user_id\": \"{{mu_user_id}}\",\n  \"server_id\": \"{{mu_server_id}}\",\n  \"server_name\": \"{{mu_server_name}}\",\n  \"character_id\": \"{{mu_character_id}}\",\n  \"character_name\": \"{{mu_character_name}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n{\n  \"status\": \"success\", // new, pending, completed or cancelled\n  \"code\": 201,\n  \"error\": null,\n  \"data\": {\n    \"type\": \"order\",\n    \"id\": \"01MAKJE9KJBN9JWB8XWFXEK3QT\", // order_id for Get Order\n    \"game\": \"MU Ascension\",\n    \"character_id\": \"1690000000000000001\", // the character you sent\n    \"character_name\": \"SampleKnight\",\n    \"item\": \"5.99 Pack\",\n    \"status\": \"pending\",\n    \"total_price\": \"OOC 5.00\",\n    \"transaction\": { // transaction.id below is the transaction_id for Confirm Order\n      \"type\": \"transaction\",\n      \"id\": \"01MAKJE9M166CTP2P2DBZ51XE8\",\n      \"currency\": \"OOC\",\n      \"amount\": \"5.00\",\n      \"status\": \"new\"\n    }\n  }\n}"
+            },
+            {
+              "name": "422 - Character not on this server",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/orders",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "orders"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"game_id\": \"{{mu_game_id}}\",\n  \"item_id\": {{mu_item_id}},\n  \"user_id\": \"{{mu_user_id}}\",\n  \"server_id\": \"{{mu_server_id}}\",\n  \"server_name\": \"{{mu_server_name}}\",\n  \"character_id\": \"{{mu_character_id}}\",\n  \"character_name\": \"{{mu_character_name}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unprocessable Content",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n{\n  \"status\": \"error\",\n  \"code\": 422,\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"Character not found on this server. Please verify the player again.\",\n    \"errors\": {\n      \"character_id\": \"Character not found on this server. Please verify the player again.\"\n    }\n  },\n  \"data\": null\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Get and confirm the order (all games)",
+      "item": [
+        {
+          "name": "Get Order",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/southbound/orders/{{order_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "southbound",
+                "orders",
+                "{{order_id}}"
+              ]
+            },
+            "description": "Uses the last order created. After confirming, call this until `status` is `completed` or `cancelled`."
+          },
+          "response": [
+            {
+              "name": "200 - Paid, waiting for the game",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/orders/{{order_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "orders",
+                    "{{order_id}}"
+                  ]
+                },
+                "description": "Uses the last order created. After confirming, call this until `status` is `completed` or `cancelled`."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n{\n  \"status\": \"success\", // pending: the top-up is still being processed. Check again later\n  \"code\": 200,\n  \"error\": null,\n  \"data\": {\n    \"type\": \"order\",\n    \"id\": \"01MAKJE8EB0R7P8KJZVE20DH6S\",\n    \"game\": \"Free Fire SGMY\",\n    \"character_id\": \"\",\n    \"character_name\": \"\",\n    \"item\": \"Less is More 1\",\n    \"status\": \"pending\",\n    \"total_price\": \"OOC 5.00\",\n    \"transaction\": {\n      \"type\": \"transaction\",\n      \"id\": \"01MAKJE8F36EVS215F2R2B3XZB\",\n      \"currency\": \"OOC\",\n      \"amount\": \"5.00\",\n      \"status\": \"paid\",\n      \"paid_at\": \"2026-12-24 16:24:54\" // your wallet was charged at this time\n    }\n  }\n}"
+            },
+            {
+              "name": "404 - Order not found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/orders/{{order_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "orders",
+                    "{{order_id}}"
+                  ]
+                },
+                "description": "Uses the last order created. After confirming, call this until `status` is `completed` or `cancelled`."
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n{\n  \"status\": \"error\",\n  \"code\": 404,\n  \"error\": {\n    \"code\": \"RESOURCE_NOT_FOUND\",\n    \"message\": \"Resource not found\"\n  },\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "Confirm Order (CHARGES YOUR WALLET)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allow_charge') !== 'yes') {",
+                  "    console.error('NOT SENT: this request charges your wallet and sends the top-up. Set the variable allow_charge to \"yes\" to continue.');",
+                  "    pm.variables.set('transaction_id', 'BLOCKED'); // second safeguard, for this request only",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/southbound/transactions/{{transaction_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "southbound",
+                "transactions",
+                "{{transaction_id}}"
+              ]
+            },
+            "description": "Uses `transaction.id` from Create Order, not the order ID. **This charges your wallet and sends the top-up.**\n\nIf this returns an error or times out, call **Get Order** and check `transaction.status` before trying again."
+          },
+          "response": [
+            {
+              "name": "200 - Paid and still processing",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/transactions/{{transaction_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "transactions",
+                    "{{transaction_id}}"
+                  ]
+                },
+                "description": "Uses `transaction.id` from Create Order, not the order ID. **This charges your wallet and sends the top-up.**\n\nIf this returns an error or times out, call **Get Order** and check `transaction.status` before trying again."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n{\n  \"status\": \"success\", // pending is normal here. Use Get Order to follow the result\n  \"code\": 200,\n  \"error\": null,\n  \"data\": {\n    \"type\": \"order\",\n    \"id\": \"01MAKJE8EB0R7P8KJZVE20DH6S\",\n    \"game\": \"Free Fire SGMY\",\n    \"character_id\": \"\",\n    \"character_name\": \"\",\n    \"item\": \"Less is More 1\",\n    \"status\": \"pending\",\n    \"total_price\": \"OOC 5.00\",\n    \"transaction\": {\n      \"type\": \"transaction\",\n      \"id\": \"01MAKJE8F36EVS215F2R2B3XZB\",\n      \"currency\": \"OOC\",\n      \"amount\": \"5.00\",\n      \"status\": \"paid\",\n      \"paid_at\": \"2026-12-24 16:24:54\"\n    }\n  }\n}"
+            },
+            {
+              "name": "200 - Paid and completed",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/transactions/{{transaction_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "transactions",
+                    "{{transaction_id}}"
+                  ]
+                },
+                "description": "Uses `transaction.id` from Create Order, not the order ID. **This charges your wallet and sends the top-up.**\n\nIf this returns an error or times out, call **Get Order** and check `transaction.status` before trying again."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n{\n  \"status\": \"success\",\n  \"code\": 200,\n  \"error\": null,\n  \"data\": {\n    \"type\": \"order\",\n    \"id\": \"01MAKJE9CRF4RZ69D9W0Z4XFBF\",\n    \"game\": \"完美世界W\",\n    \"character_id\": \"2820000000000000001\",\n    \"character_name\": \"SampleHero\",\n    \"item\": \"4999諸神幣+回饋328綁元\",\n    \"status\": \"completed\",\n    \"total_price\": \"OOC 5.00\",\n    \"completed_at\": \"2026-12-24 16:24:50\", // only present when the order is completed\n    \"transaction\": {\n      \"type\": \"transaction\",\n      \"id\": \"01MAKJE9DADTBT64WC2EQPYKQE\",\n      \"currency\": \"OOC\",\n      \"amount\": \"5.00\",\n      \"status\": \"paid\",\n      \"paid_at\": \"2026-12-24 16:24:55\"\n    }\n  }\n}"
+            },
+            {
+              "name": "500 - Already confirmed",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/southbound/transactions/{{transaction_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "southbound",
+                    "transactions",
+                    "{{transaction_id}}"
+                  ]
+                },
+                "description": "Uses `transaction.id` from Create Order, not the order ID. **This charges your wallet and sends the top-up.**\n\nIf this returns an error or times out, call **Get Order** and check `transaction.status` before trying again."
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "// SAMPLE RESPONSE. The // comments are explanations only; the real API returns plain JSON.\n// Also returned when the transaction was already paid. Check Get Order before retrying.\n{\n  \"status\": \"error\",\n  \"code\": 500,\n  \"error\": {\n    \"code\": \"PAYMENT_ERROR\",\n    \"message\": \"Payment error\",\n    \"tracking\": \"5cef2fd8-9302-4580-9931-7d883ee5f66c\"\n  },\n  \"data\": null\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
